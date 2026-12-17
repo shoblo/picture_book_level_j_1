@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture books 11th part 1</title>
+<meta name="claude:search" content="A bookshelf of read-aloud English picture books for young children. Tap a book, then tap a picture or a word to hear the page read aloud while the words light up. Bright flat cartoon pictures with gently moving parts, one page per card, like an early-reader storybook app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, calm — a bedtime picture book, big and simple for a 5-year-old
+   IDEA: a wooden bookshelf at home; each book opens into pages you tap to hear
+   PICTURE: the book covers standing on a shelf; inside, the page itself fills the screen
+   COLOUR and TYPE: sunny yellow field, wood brown shelf, tomato-red accent; Fredoka + Andika (made for early readers)
+   LAYOUT: one shelf screen; reader = full-height page with huge round arrows at the sides */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffd84d,#2b2410);--ink:light-dark(#3a2a12,#fff4d6);
+  --card:#ffffff;--wood:light-dark(#b8763a,#8a5626);--wood2:light-dark(#8f5523,#5e3914);
+  --accent:#ef4b3c;--blue:#2f7de1;--text:#2b2118}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Fredoka",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,.cover:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* ---------- Library ---------- */
+#home{min-height:100%;display:flex;flex-direction:column;padding:clamp(24px,5vw,56px) max(5vw,16px)}
+#home h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+#home p{margin:0 0 clamp(24px,4vw,40px);font-size:18px;opacity:.85}
+.shelf{position:relative;display:flex;flex-wrap:wrap;column-gap:clamp(18px,3vw,34px);row-gap:56px;align-items:flex-end;padding:0 clamp(12px,3vw,32px) 22px;overflow:hidden}
+.cover{position:relative}
+.cover::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:-22px;height:22px;z-index:-1;
+  background:linear-gradient(var(--wood),var(--wood2))}
+.shelf{isolation:isolate}
+.shelf.today{justify-content:center}
+.shelf.today .cover{width:clamp(150px,38vw,300px)}
+.shelf.today .cover span{font-size:clamp(24px,4vw,36px)}
+.cover{display:flex;flex-direction:column;align-items:center;background:var(--card);color:var(--text);padding:10px 10px 14px;
+  width:clamp(140px,22vw,190px);border-radius:8px 16px 16px 8px;box-shadow:-7px 0 0 var(--wood2) inset,0 8px 16px rgba(60,30,0,.3);transition:transform .2s}
+.cover img{width:100%;aspect-ratio:1;border-radius:10px}
+.cover span{font:700 clamp(22px,2.8vw,30px)/1.1 "Andika","Fredoka",sans-serif;margin-top:8px;text-wrap:balance}
+.cover:hover,.cover:focus-visible{transform:translateY(-8px) rotate(-1.5deg)}
+.more{margin-top:56px;font-size:15px;opacity:.75}
+
+/* ---------- Reader ---------- */
+#reader{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px)}
+.round{width:52px;height:52px;border-radius:50%;background:var(--card);color:var(--text);display:grid;place-items:center;box-shadow:0 4px 0 rgba(60,30,0,.25);flex:none}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(60,30,0,.25)}
+.round svg{width:26px;height:26px}
+.top h2{margin:0;font-size:clamp(22px,4vw,30px);font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px 6px 8px;min-height:44px;font-size:15px;font-weight:500;box-shadow:0 4px 0 rgba(60,30,0,.2)}
+.auto i{width:40px;height:24px;border-radius:12px;background:#d8cfb8;position:relative;transition:background .2s}
+.auto i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.auto[aria-pressed=true] i{background:var(--accent)}.auto[aria-pressed=true] i::after{transform:translateX(16px)}
+
+.stage{position:relative;display:flex;align-items:center;min-height:0}
+.pages{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:6px 76px;min-height:0}
+.pic{position:relative;display:flex;flex-direction:column;align-items:center;background:var(--card);color:var(--text);
+  height:min(100%,calc(100dvh - 170px));max-width:100%;aspect-ratio:600/770;padding:4% 4% 0;border-radius:22px;
+  box-shadow:0 10px 0 rgba(60,30,0,.18),0 18px 30px rgba(60,30,0,.25)}
+.art{width:100%;aspect-ratio:1;display:block;cursor:pointer;transform-origin:50% 85%}
+.art img{width:100%;height:100%;display:block;border-radius:16px}
+.words{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.1em .35em;padding:0 8px;
+  font:700 clamp(26px,min(6vw,5.2vh),48px)/1.1 "Andika","Fredoka",sans-serif}
+.words{overflow:hidden;min-height:0;padding-bottom:8px!important}
+.words.scroll{overflow-y:auto;align-content:flex-start;-webkit-overflow-scrolling:touch}
+/* one definite row, so a page with long words is centred like the others (its card never grows the row) */
+.page{grid-template-rows:minmax(0,100%)}
+.w{background:none;padding:2px 6px;border-radius:10px;font:inherit;transition:background .15s,color .15s,transform .15s}
+.w.on{background:#ffe066;color:#b3261e;transform:translateY(-3px)}
+.spk{position:absolute;right:-10px;top:-10px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.25);padding:0}
+.spk svg{width:30px;height:30px}
+.pic.playing .spk{animation:pulse .7s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+
+/* per-picture movement while the voice plays */
+.pic.playing .art{animation:var(--a) var(--d,.9s) ease-in-out infinite}
+.pic[data-anim=wobble]{--a:wobble}
+.pic[data-anim=pulse]{--a:pulse2;--d:.8s}
+.pic[data-anim=shake]{--a:shake;--d:.45s}
+.pic[data-anim=drive]{--a:drive;--d:1.1s}
+.pic[data-anim=bounce]{--a:bounce;--d:.6s}
+.pic[data-anim=fly]{--a:fly;--d:1.6s}
+.pic[data-anim=sway]{--a:sway;--d:1.4s}
+.pic[data-anim=stomp]{--a:stomp;--d:.7s}
+.pic[data-anim=grow]{--a:grow;--d:1.2s}
+.pic[data-anim=crawl]{--a:crawl;--d:1s}
+.pic[data-anim=flutter]{--a:flutter;--d:.7s}
+.pic[data-anim=wiggle]{--a:wiggle;--d:.6s}
+.pic[data-anim=buzz]{--a:buzz;--d:.22s}
+.pic[data-anim=march]{--a:march;--d:1.2s}
+.pic[data-anim=hop]{--a:hop;--d:.7s}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.04,.95)}45%{transform:translateY(-26px) scale(.98,1.03)}75%{transform:translateY(0) scale(1.03,.97)}}
+.pic[data-anim=peck]{--a:peck;--d:.8s}
+.pic[data-anim=float]{--a:float;--d:1.6s}
+.pic[data-anim=swing]{--a:swing;--d:1.5s}.pic[data-anim=swing] .art{transform-origin:50% 0}
+.pic[data-anim=turn]{--a:turn;--d:1.6s}
+@keyframes swing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes turn{0%,100%{transform:perspective(900px) rotateY(0)}30%{transform:perspective(900px) rotateY(-18deg)}70%{transform:perspective(900px) rotateY(18deg)}}
+.pic[data-anim=rock]{--a:rock;--d:1.8s}
+@keyframes rock{0%,100%{transform:translateY(0) rotate(-3deg)}25%{transform:translateY(-8px) rotate(0)}50%{transform:translateY(0) rotate(3deg)}75%{transform:translateY(6px) rotate(0)}}
+.pic[data-anim=swim]{--a:swim;--d:2.2s}
+@keyframes swim{0%,100%{transform:translateX(-14px) rotate(-2deg)}50%{transform:translateX(14px) rotate(2deg)}}
+@keyframes peck{0%,40%,100%{transform:rotate(0)}20%{transform:rotate(4deg) translateY(4px)}30%{transform:rotate(-1deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+@keyframes crawl{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-8px,-5px) rotate(-2deg)}50%{transform:translate(0,-9px)}75%{transform:translate(8px,-5px) rotate(2deg)}}
+@keyframes flutter{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-16px) scaleX(.95)}}
+@keyframes wiggle{0%,100%{transform:scale(1,1)}50%{transform:scale(1.07,.94)}}
+@keyframes buzz{0%,100%{transform:translate(0,0)}25%{transform:translate(3px,-3px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,3px)}}
+@keyframes march{0%,100%{transform:translateX(-12px)}12%,37%,62%,87%{transform:translateY(-6px)}25%{transform:translateX(-4px)}50%{transform:translateX(12px)}75%{transform:translateX(4px)}}
+@keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes shake{0%,100%{transform:scale(.94) rotate(0)}25%{transform:scale(.94) rotate(-4deg)}75%{transform:scale(.94) rotate(4deg)}}
+@keyframes drive{0%,100%{transform:translateX(0)}30%{transform:translateX(-22px) rotate(-1deg)}70%{transform:translateX(22px) rotate(1deg)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px)}60%{transform:translateY(-16px)}}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(14px,-16px) rotate(-3deg)}75%{transform:translate(-14px,10px) rotate(3deg)}}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes stomp{0%,100%{transform:translateY(0) scaleY(1)}20%{transform:translateY(-14px) scaleY(1.03)}45%{transform:translateY(0) scaleY(.96)}}
+@keyframes grow{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-2deg)}}
+
+.nav{position:absolute;top:50%;translate:0 -50%;width:60px;height:60px;z-index:2}
+.nav.prev{left:max(1.5vw,8px)}.nav.next{right:max(1.5vw,8px)}
+.nav:disabled{opacity:.3;cursor:default}
+.foot{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px 12px 16px}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--card);opacity:.55;padding:0}
+.dot.on{opacity:1;background:var(--accent);transform:scale(1.25)}
+.note{position:fixed;left:50%;bottom:70px;translate:-50% 0;background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;text-align:center}
+
+
+/* ---------- moving parts inside a picture (classes set in the SVG) ----------
+   blink: eyes close · wag: tail/arm swings (pivot with style="--o:x% y%") · flap: wings · spin: wheels
+   bob: small up-down · twinkle: sparkle · talk: mouth opens · tilt: head tilts · drift: slides sideways */
+.art svg{width:100%;height:100%;display:block;border-radius:16px}
+.art svg .blink,.art svg .wag,.art svg .flap,.art svg .spin,.art svg .bob,.art svg .twinkle,.art svg .talk,.art svg .tilt,.art svg .drift,.art svg .flapR{
+  transform-box:fill-box;transform-origin:var(--o,50% 50%)}
+.pic.playing .art svg .blink{animation:blink 2.2s infinite}
+.pic.playing .art svg .wag{animation:wag .5s ease-in-out infinite alternate}
+.pic.playing .art svg .flap{animation:flap .35s ease-in-out infinite alternate}
+.pic.playing .art svg .flapR{animation:flapR .35s ease-in-out infinite alternate}
+.pic.playing .art svg .spin{animation:spin 1s linear infinite}
+.pic.playing .art svg .bob{animation:bob .8s ease-in-out infinite alternate}
+.pic.playing .art svg .twinkle{animation:twinkle .9s ease-in-out infinite alternate}
+.pic.playing .art svg .talk{animation:talk .28s ease-in-out infinite alternate}
+.pic.playing .art svg .tilt{animation:tilt 1.2s ease-in-out infinite alternate}
+.pic.playing .art svg .drift{animation:drift 2.4s ease-in-out infinite alternate}
+@keyframes blink{0%,40%,50%,100%{transform:scaleY(1)}45%{transform:scaleY(.1)}}
+@keyframes wag{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes flap{from{transform:rotate(-18deg)}to{transform:rotate(14deg)}}
+@keyframes flapR{from{transform:rotate(18deg)}to{transform:rotate(-14deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+@keyframes twinkle{from{transform:scale(.7);opacity:.5}to{transform:scale(1.15);opacity:1}}
+@keyframes talk{from{transform:scaleY(.65)}to{transform:scaleY(1.1)}}
+@keyframes tilt{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+.pic[data-anim=peek]{--a:peek;--d:1.4s}
+@keyframes peek{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.05) rotate(-2deg)}60%{transform:scale(.97) rotate(1deg)}}
+.pic[data-anim=glide]{--a:glide;--d:2.4s}
+@keyframes glide{0%,100%{transform:translate(-16px,4px) rotate(-1.5deg)}50%{transform:translate(16px,-10px) rotate(1.5deg)}}
+
+@media(max-width:600px){
+  .page{padding:10px 14px}
+  .stage{padding-bottom:66px}
+  .nav{top:auto;bottom:6px;translate:none;width:54px;height:54px}
+  .nav.prev{left:16px}.nav.next{right:16px}
+  .foot{position:relative;margin-top:-60px;padding:22px 76px;gap:5px;pointer-events:none}.foot .dot{pointer-events:auto;width:12px;height:12px}
+  .auto b{display:none}
+  .top h2{font-size:20px;line-height:1.1;white-space:normal}
+  .pic{height:auto;width:100%;max-height:calc(100dvh - 200px)}
+  .spk{right:-6px;top:-6px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.pic.playing .art,.pic.playing .art svg *{animation-duration:3s!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <h1>Picture books 11th part 1</h1>
+  <p id="sub">Pick a book. Tap a picture to hear it read aloud.</p>
+  <div class="shelf" id="shelf"></div>
+  <div class="more" id="more">More books coming soon.</div>
+</main>
+
+<section id="reader" hidden>
+  <div class="top">
+    <button class="round" id="homeBtn" aria-label="Back to bookshelf">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+    </button>
+    <h2 id="bookTitle"></h2>
+    <button class="auto" id="autoBtn" aria-pressed="true"><i></i><span>Auto read<b> each page</b></span></button>
+  </div>
+  <div class="stage">
+    <button class="round nav prev" id="prevBtn" aria-label="Previous page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="pages" id="pages"></div>
+    <button class="round nav next" id="nextBtn" aria-label="Next page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="foot" id="dots"></div>
+</section>
+<div class="note" id="note" hidden></div>
+
+<script>
+{
+/* ===== Books =====
+   To add a book: put cover.svg, the page pictures and the MP3s in books/<id>/,
+   run pack_pictures.py to pack the page pictures into pictures.js, and add an entry below.
+   Each page: img (picture file), text (the sentence), anim (movement while reading).
+   Optional: audio: "p1.mp3" — your own recording; without it the device's English voice reads the text.
+   Optional: silent: true — nothing is read for this page and it has no speaker button (a cover whose book has no title recording).
+   anim: wobble | pulse | shake | drive | bounce | fly | sway | stomp | grow | crawl | flutter | wiggle | buzz | march | hop | peck | float | swing | turn | rock | swim | peek | glide
+   Parts of a picture can move too: give SVG elements class blink / wag / flap / spin / bob / twinkle / talk / tilt / drift. */
+const BOOKS = [
+  { id: "animal-skeletons", title: "Animal Skeletons", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Animal Skeletons", anim: "sway", audio: "title.mp3", speech: [0.09, 1.43] },
+      { img: "p3.svg", text: "The bones in your body make up your skeleton. You have 206 bones. Bones give your body shape and support. They keep the soft parts inside you safe.", anim: "sway", audio: "p3.mp3", speech: [0.06, 13.48] },
+      { img: "p4.svg", text: "Bones come in many shapes and sizes. Your arms and legs are long bones. Your pelvis and shoulder blades are flat bones. The bones in your wrists, hands, ankles, and feet are small.", anim: "pulse", audio: "p4.mp3", speech: [0.11, 16.58] },
+      { img: "p5.svg", text: "This is what your skeleton looks like. Look at the many kinds of bones in your body.", anim: "wiggle", audio: "p5.mp3", speech: [0.08, 6.94] },
+      { img: "p6.svg", text: "Other animals have skeletons, too. Each animal's skeleton is different. Some are short, some are tall, some are light, and some are strong.", anim: "stomp", audio: "p6.mp3", speech: [0.08, 12.92] },
+      { img: "p7.svg", text: "Look at this skeleton. How is it different from your skeleton? Do you know what it is? CLUE: This animal flies.", anim: "peek", audio: "p7.mp3", speech: [0.10, 10.57] },
+      { img: "p8.svg", text: "It's an eagle. Its bones are hollow and light. Wing feathers attach to the wing bones.", anim: "fly", audio: "p8.mp3", speech: [0.07, 7.36] },
+      { img: "p9.svg", text: "Look at this skeleton. How is it different from your skeleton? Do you know what it is? CLUE: This animal hops.", anim: "peek", audio: "p9.mp3", speech: [0.12, 10.31] },
+      { img: "p10.svg", text: "It's a frog. It has long back legs for hopping. Its back legs are longer than its body.", anim: "hop", audio: "p10.mp3", speech: [0.10, 7.95] },
+      { img: "p11.svg", text: "Look at this skeleton. How is it different from your skeleton? Do you know what it is? CLUE: This animal swims.", anim: "peek", audio: "p11.mp3", speech: [0.12, 10.19] },
+      { img: "p12.svg", text: "It's a blue whale. It has no leg bones. Its arms are flippers. Whales are supported by the water. If a whale lived on land, its skeleton would have to be much stronger.", anim: "swim", audio: "p12.mp3", speech: [0.08, 15.68] },
+      { img: "p13.svg", text: "Look at this skeleton. How is it different from your skeleton? Do you know what it is? CLUE: This animal runs well.", anim: "peek", audio: "p13.mp3", speech: [0.09, 10.78] },
+      { img: "p14.svg", text: "It's a horse. It has long legs for running. A horse has a large rib cage to keep its large lungs safe. It needs large lungs to take in lots of air when it runs.", anim: "march", audio: "p14.mp3", speech: [0.11, 14.89] },
+      { img: "p15.svg", text: "Look at this skeleton. How is it different from your skeleton? Do you know what it is? CLUE: This animal slithers.", anim: "peek", audio: "p15.mp3", speech: [0.07, 9.42] },
+      { img: "p16.svg", text: "It's a snake. It has no arms or legs. Its skeleton is one long backbone with ribs.", anim: "crawl", audio: "p16.mp3", speech: [0.08, 8.40] },
+      { img: "p17.svg", text: "Look at these skulls, or head bones. These are the skulls of the animals in this book. Look at how their shapes and parts are different.", anim: "pulse", audio: "p17.mp3", speech: [0.12, 10.67] },
+      { img: "p18.svg", text: "Each animal's skeleton is perfect for the way it lives. It has the right kind of skeleton for the support it needs. It has the right kind of skeleton for the way it moves. And so do you.", anim: "bounce", audio: "p18.mp3", speech: [0.09, 14.87] }
+    ] },
+  { id: "being-bilingual", title: "Being Bilingual", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Being Bilingual", anim: "bounce", audio: "title.mp3", speech: [0.03, 1.64] },
+      { img: "p3.svg", text: "Introduction. What language do you speak? Do you speak one language or more than one? People who speak two languages are bilingual.", anim: "pulse", audio: "p3.mp3", speech: [0.04, 13.86] },
+      { img: "p4.svg", text: "French and English. My name is Andre. I live in Quebec, Canada. I speak two languages. I speak French and English. My teachers use French and English in many classes, such as reading and social studies.", anim: "bounce", audio: "p4.mp3", speech: [0.09, 23.59] },
+      { img: "p5.svg", text: "Spanish and English. My name is Manuel. I live in New York. I am Hispanic, and I speak two languages. I speak Spanish and English.", anim: "bounce", audio: "p5.mp3", speech: [0.03, 16.35] },
+      { img: "p6.svg", text: "My grandparents moved to New York City from Spain. My grandfather taught me to sing Spanish songs and play guitar.", anim: "sway", audio: "p6.mp3", speech: [0.06, 11.37] },
+      { img: "p7.svg", text: "Cherokee and English. My name is Waya, and I am Cherokee. Waya means \u201cwolf\u201d in the Cherokee language. I speak two languages. I speak Cherokee and English.", anim: "bounce", audio: "p7.mp3", speech: [0.03, 17.55] },
+      { img: "p8.svg", text: "The Cherokees are a Native American tribe. At home, my family uses special keyboards. We can write in English and in Cherokee.", anim: "pulse", audio: "p8.mp3", speech: [0.04, 13.28] },
+      { img: "p9.svg", text: "Navajo and English. My name is Doli, and I am Navajo. Doli means \u201cbluebird\u201d in Navajo. I speak two languages. I speak English and Navajo. My grandfather used the Navajo language to keep U.S. secrets safe during World War II.", anim: "flutter", audio: "p9.mp3", speech: [0.11, 27.30] },
+      { img: "p10.svg", text: "Nahuatl and Spanish. My name is Nelli. Nelli means \u201ctruth\u201d in Nahuatl, the language of the Aztecs. I speak two languages. I speak Nahuatl and Spanish. Chocolate was first made by the Aztecs in Mexico. Chocolate is a Nahuatl word.", anim: "bounce", audio: "p10.mp3", speech: [0.03, 26.28] },
+      { img: "p11.svg", text: "Guarani and Spanish. My name is Itati. I live in Paraguay. Itati means \u201cwhite stone\u201d in Guarani. I speak two languages. I speak Guarani and Spanish.", anim: "bounce", audio: "p11.mp3", speech: [0.04, 17.45] },
+      { img: "p12.svg", text: "Guarani is a Native American language. It is spoken by most of the people of Paraguay. Over seven million people in the world speak Guarani.", anim: "sway", audio: "p12.mp3", speech: [0.06, 12.99] },
+      { img: "p13.svg", text: "Quechua and Spanish. My name is Inti, which means \u201csun\u201d in Quechua. I speak two languages. I speak Quechua and Spanish. Quechua is the language the Incas spoke. My mother, grandmother, and I speak Quechua as we weave.", anim: "sway", audio: "p13.mp3", speech: [0.03, 24.32] },
+      { img: "p14.svg", text: "Conclusion. We speak two languages. We are bilingual! Are you bilingual? Being bilingual makes you close to two worlds.", anim: "hop", audio: "p14.mp3", speech: [0.06, 14.28] }
+    ] },
+  { id: "bonk-at-the-barbershop", title: "Bonk at the Barbershop", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Bonk at the Barbershop", anim: "bounce", audio: "title.mp3", speech: [0.05, 1.86] },
+      { img: "p3.svg", text: "Bonk is growing. His slippers are too small. His bed is too short.", anim: "grow", audio: "p3.mp3", speech: [0.07, 7.87] },
+      { img: "p4.svg", text: "Even his fur is growing! It hangs in his eyes. It flops on his shoulders. \u201cYou need a haircut, Bonk,\u201d says Jupe. \u201cNo, I don't,\u201d says Bonk.", anim: "shake", audio: "p4.mp3", speech: [0.07, 15.75] },
+      { img: "p5.svg", text: "\u201cLook what I will do instead,\u201d he says. Bonk makes a ponytail with his fur. It sticks straight up.", anim: "bounce", audio: "p5.mp3", speech: [0.05, 10.59] },
+      { img: "p6.svg", text: "\u201cMy fur is out of my eyes now,\u201d says Bonk. Then Bonk looks in the mirror. \u201cMaybe there is a better idea,\u201d he says.", anim: "wobble", audio: "p6.mp3", speech: [0.08, 11.31] },
+      { img: "p7.svg", text: "Bonk puts his head on the floor. He puts his feet in the air. \u201cI can stand on my head!\u201d he says. \u201cThat will keep the hair out of my eyes,\u201d he says.", anim: "wobble", audio: "p7.mp3", speech: [0.06, 13.86] },
+      { img: "p8.svg", text: "Bonk stands on his head until it hurts. \u201cWant to go for a bike ride, Bonk?\u201d Jupe asks. \u201cWe could ride to the barbershop.\u201d \u201cThe park would be more fun,\u201d says Bonk.", anim: "pulse", audio: "p8.mp3", speech: [0.06, 16.91] },
+      { img: "p9.svg", text: "Bonk straps on his helmet and his backpack. \u201cI can still see a little bit,\u201d says Bonk. He starts to pedal and does not see the bump in the road. \u201cWatch out, Bonk!\u201d says Jupe.", anim: "drive", audio: "p9.mp3", speech: [0.07, 17.37] },
+      { img: "p10.svg", text: "Crash! Bonk falls off his bike, and skins his knee. Jupe has her first aid kit. She puts a bandage on Bonk's knee.", anim: "shake", audio: "p10.mp3", speech: [0.03, 12.18] },
+      { img: "p11.svg", text: "\u201cJupe,\u201d says Bonk. \u201cI think I need a haircut.\u201d \u201cI will go with you,\u201d says Jupe. Bonk and Jupe ride to the Monster barber shop.", anim: "drive", audio: "p11.mp3", speech: [0.06, 13.53] },
+      { img: "p12.svg", text: "They look through a book that shows different haircuts. They see curly haircuts. They see spiked haircuts. They see shaved haircuts. \u201cWhich haircut do you like best?\u201d asks Jupe.", anim: "pulse", audio: "p12.mp3", speech: [0.06, 17.58] },
+      { img: "p13.svg", text: "Bonk thinks and thinks. Then he pulls out a picture from his backpack. He shows it to Uzzle.", anim: "peek", audio: "p13.mp3", speech: [0.05, 8.59] },
+      { img: "p14.svg", text: "\u201cI think this is the haircut I like best,\u201d he says. \u201cThe one you've always had?\u201d says Jupe. \u201cThe one I've always had,\u201d says Bonk.", anim: "bounce", audio: "p14.mp3", speech: [0.07, 15.18] },
+      { img: "p15.svg", text: "It is Bonk's turn for a haircut. He climbs up on the chair. The barber cuts and cuts. Soon there is a pile of fur on the floor.", anim: "wiggle", audio: "p15.mp3", speech: [0.04, 12.28] },
+      { img: "p16.svg", text: "Now, Bonk does not need a ponytail. He does not need to stand on his head. \u201cGetting a haircut was a good idea, Jupe,\u201d Bonk says. \u201cI'm glad I thought of it!\u201d", anim: "hop", audio: "p16.mp3", speech: [0.07, 14.12] }
+    ] },
+  { id: "bonk-the-healthy-monster", title: "Bonk, the Healthy Monster", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Bonk, the Healthy Monster", anim: "hop", audio: "title.mp3", speech: [0.04, 2.04] },
+      { img: "p3.svg", text: "A candy store has just opened. Bonk has been waiting. He runs inside with money from his piggy bank. \u201cWow!\u201d he says.", anim: "bounce", audio: "p3.mp3", speech: [0.07, 12.89] },
+      { img: "p4.svg", text: "\u201cThere's cotton candy!\u201d Bonk says. He sees chocolate eggs and rainbow taffy, too. Bonk buys and eats the candy.", anim: "pulse", audio: "p4.mp3", speech: [0.06, 12.83] },
+      { img: "p5.svg", text: "The next day, Bonk goes to the candy store. \u201cThere's root beer!\u201d Bonk says. He sees bubble gum and jelly beans, too. Bonk drinks the soda and blows big bubbles.", anim: "grow", audio: "p5.mp3", speech: [0.03, 17.33] },
+      { img: "p6.svg", text: "Day after day, Bonk eats junk food. His piggy bank gets lighter and lighter. But Bonk does not.", anim: "wobble", audio: "p6.mp3", speech: [0.12, 9.44] },
+      { img: "p7.svg", text: "The candy store owner gives Bonk a balloon. \u201cYou are my number one customer,\u201d says the owner.", anim: "float", audio: "p7.mp3", speech: [0.03, 8.55] },
+      { img: "p8.svg", text: "Later, Bonk visits the dentist. The dentist looks at Bonk's teeth. \u201cCandy and soda are not healthy for you or your teeth,\u201d he says.", anim: "wobble", audio: "p8.mp3", speech: [0.04, 11.79] },
+      { img: "p9.svg", text: "The weeks pass by with more trips to the candy store. Soon, Bonk can't ride his bike as fast as he did before. Jumping rope is hard work, too. Sometimes, Bonk's tummy hurts.", anim: "wobble", audio: "p9.mp3", speech: [0.04, 17.29] },
+      { img: "p10.svg", text: "\u201cWhat should I do?\u201d Bonk asks Lurk and Uzzle. \u201cI know,\u201d says Lurk. \u201cMe, too,\u201d says Uzzle.", anim: "pulse", audio: "p10.mp3", speech: [0.04, 10.66] },
+      { img: "p11.svg", text: "Lurk, Uzzle, and Bonk go for a long walk. \u201cYou need exercise to be healthy,\u201d says Lurk.", anim: "march", audio: "p11.mp3", speech: [0.04, 8.04] },
+      { img: "p12.svg", text: "They have a picnic of apples, cheese, and fresh brown bread. \u201cYou need good food to be healthy, too,\u201d says Uzzle. \u201cBut what about rainbow taffy and cotton candy?\u201d Bonk asks.", anim: "sway", audio: "p12.mp3", speech: [0.04, 16.56] },
+      { img: "p13.svg", text: "\u201cYou can have a piece or two,\u201d says Uzzle. \u201cI can't have the whole bag?\u201d asks Bonk. \u201cNo, never have the whole bag,\u201d says Lurk.", anim: "shake", audio: "p13.mp3", speech: [0.08, 13.17] },
+      { img: "p14.svg", text: "Bonk's tummy begins to feel better. Soon, he can race his bike and jump rope again.", anim: "hop", audio: "p14.mp3", speech: [0.13, 6.50] },
+      { img: "p15.svg", text: "Now, Bonk is not the number one customer at the candy store. But, Bonk is number one at being healthy!", anim: "drive", audio: "p15.mp3", speech: [0.12, 8.61] }
+    ] },
+  { id: "bonks-new-bike", title: "Bonk's New Bike", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Bonk's New Bike", anim: "drive", audio: "title.mp3", speech: [0.03, 0.98] },
+      { img: "p3.svg", text: "Bonk has dreams about the bike he wants. It is red with cool handlebars and spokes. Bonk sees the bike on TV. He sees it in the newspaper, too.", anim: "float", audio: "p3.mp3", speech: [0.04, 13.37] },
+      { img: "p4.svg", text: "He opens his monster bank. He has only five pennies. \u201cI have to earn enough money for my new bike,\u201d says Bonk. \u201cI will start a dog walking business,\u201d he says.", anim: "wobble", audio: "p4.mp3", speech: [0.06, 14.19] },
+      { img: "p5.svg", text: "He goes door to door asking people if he can walk their dogs. \u201cCan we help walk dogs, too?\u201d asks Jupe. \u201cI'll do it by myself,\u201d Bonk says. \u201cI'm saving my money for a new bike.\u201d", anim: "march", audio: "p5.mp3", speech: [0.06, 15.03] },
+      { img: "p6.svg", text: "Soon, Bonk's phone begins to ring. People knock on his door. They all want Bonk to walk their dogs! \u201cThis will be a fun and easy way to earn money,\u201d Bonk says.", anim: "shake", audio: "p6.mp3", speech: [0.05, 13.83] },
+      { img: "p7.svg", text: "On Saturday, Bonk picks up each dog. There are big dogs, little dogs, fancy dogs, and plain dogs. The dogs are barking, jumping, and running around.", anim: "hop", audio: "p7.mp3", speech: [0.03, 12.84] },
+      { img: "p8.svg", text: "Bonk gets all their leashes together and begins to walk. One dog tangles up his leash. Another dog rolls in the mud. Another dog chases a cat!", anim: "shake", audio: "p8.mp3", speech: [0.04, 13.42] },
+      { img: "p9.svg", text: "\u201cThis is not fun!\u201d Bonk says. \u201cIt is not easy either!\u201d Lurk, Uzzle, and Jupe ride their scooters past Bonk. \u201cDo you want some help now, Bonk?\u201d Jupe asks. Bonk gives each of the monsters a dog to walk.", anim: "march", audio: "p9.mp3", speech: [0.03, 18.94] },
+      { img: "p10.svg", text: "When they are finished walking, the dog owners pay the monsters. \u201cI'm sorry I said you couldn't help with the dog walking,\u201d says Bonk. \u201cI couldn't have done it without you.\u201d", anim: "sway", audio: "p10.mp3", speech: [0.04, 12.43] },
+      { img: "p11.svg", text: "Jupe, Lurk, and Uzzle talk. They give their money to Bonk. \u201cThis is for your new bike,\u201d says Jupe. \u201cBut you earned this money, too,\u201d says Bonk. \u201cWe want something other than money,\u201d says Lurk.", anim: "pulse", audio: "p11.mp3", speech: [0.04, 16.26] },
+      { img: "p12.svg", text: "\u201cAnything you want,\u201d Bonk says. \u201cWhen you get your new bike, we want to take turns riding it!\u201d says Jupe. \u201cIt's a deal!\u201d says Bonk.", anim: "bounce", audio: "p12.mp3", speech: [0.03, 11.12] }
+    ] },
+  { id: "broken-arm-blues", title: "Broken Arm Blues", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Broken Arm Blues", anim: "sway", audio: "title.mp3", speech: [0.06, 1.60] },
+      { img: "p3.svg", text: "Kyle and Carrie did everything together. They worked on their homework together, played soccer together, and went to karate class together. \u201cYou're like two peas in a pod,\u201d their father liked to say.", anim: "bounce", audio: "p3.mp3", speech: [0.07, 23.12] },
+      { img: "p4.svg", text: "One day, while playing soccer, Kyle broke his arm. A doctor at the hospital put Kyle's arm in an arm cast. Three days later, Carrie broke her arm in karate! The same doctor put Carrie's arm in a cast, too.", anim: "wobble", audio: "p4.mp3", speech: [0.08, 23.52] },
+      { img: "p5.svg", text: "\u201cCool. We get to have broken arms together,\u201d Kyle said. \u201cLet's get everyone to sign our casts,\u201d said Carrie.", anim: "march", audio: "p5.mp3", speech: [0.05, 12.32] },
+      { img: "p6.svg", text: "The first week they had their casts was exciting. Kyle and Carrie didn't have to run laps in soccer practice. Their parents wrote their homework for them. Everyone signed their casts, even their teachers.", anim: "bounce", audio: "p6.mp3", speech: [0.05, 20.88] },
+      { img: "p7.svg", text: "The second week they had their casts, Kyle and Carrie both had the broken arm blues. So many things were hard to do with one arm in a bulky cast.", anim: "wobble", audio: "p7.mp3", speech: [0.04, 15.90] },
+      { img: "p8.svg", text: "Carrie couldn't put her hair in a ponytail using just one hand. Kyle couldn't play video games, and neither of them could jump rope.", anim: "sway", audio: "p8.mp3", speech: [0.08, 13.80] },
+      { img: "p9.svg", text: "\u201cWe can't do anything fun!\u201d yelled Carrie. \u201cI'm so bored,\u201d Kyle said. \u201cI feel so blue,\u201d Carrie agreed.", anim: "sway", audio: "p9.mp3", speech: [0.14, 14.45] },
+      { img: "p10.svg", text: "Kyle and Carrie had to watch their soccer team play without them. They couldn't even clap their hands when their team scored a goal.", anim: "pulse", audio: "p10.mp3", speech: [0.07, 12.14] },
+      { img: "p11.svg", text: "The third week Kyle and Carrie had their casts, they were angry. One of their best friends had a birthday party with a jumping castle at the pool. They couldn't jump or swim. They had to watch everyone else having fun.", anim: "stomp", audio: "p11.mp3", speech: [0.05, 20.66] },
+      { img: "p12.svg", text: "\u201cI'm sick of having a broken arm!\u201d yelled Carrie. \u201cMy arm is so itchy!\u201d Kyle howled.", anim: "shake", audio: "p12.mp3", speech: [0.10, 10.79] },
+      { img: "p13.svg", text: "\u201cMine, too,\u201d Carrie said. \u201cAnd your cast is starting to smell.\u201d \u201cYour cast stinks,\u201d Kyle said, holding his nose.", anim: "wobble", audio: "p13.mp3", speech: [0.13, 13.93] },
+      { img: "p14.svg", text: "The fourth week Kyle and Carrie had their casts, they decided to team up to beat their blues. Together, they could jump rope. They each used one of their hands to clap together when their team scored in soccer. \u201cYou're like two peas in a pod,\u201d their father said.", anim: "hop", audio: "p14.mp3", speech: [0.07, 27.45] },
+      { img: "p15.svg", text: "After six weeks, their casts were off! Now they could swim, play soccer, and go to karate class. Now no one had the broken arm blues!", anim: "bounce", audio: "p15.mp3", speech: [0.06, 15.35] }
+    ] },
+  { id: "can-you-say-pterodactyl", title: "Can You Say Pterodactyl?", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Can You Say Pterodactyl?", anim: "fly", audio: "title.mp3", speech: [0.03, 2.04] },
+      { img: "p3.svg", text: "There once was a very rare creature called a pterodactyl. She had big, leathery wings. She had a big, bony beak. But her name she could barely speak. Her name was Pterodactyl.", anim: "fly", audio: "p3.mp3", speech: [0.04, 16.11] },
+      { img: "p4.svg", text: "The pterodactyl couldn't say \u201cPterodactyl.\u201d The word got caught between her beak and tongue. She would take a big breath. She would scrunch up her beak and blurt, \u201cPatero Whack Datal!\u201d", anim: "shake", audio: "p4.mp3", speech: [0.04, 14.57] },
+      { img: "p5.svg", text: "Now, if you can't say your name, it is very hard to meet someone new. One day, as she was flying along, she met a duck. The duck said, \u201cHi, I'm Duck. Who are you?\u201d", anim: "glide", audio: "p5.mp3", speech: [0.05, 14.13] },
+      { img: "p6.svg", text: "She took a deep breath. She scrunched up her beak and said, \u201cPatero Patero-Whack Whack-Datal!\u201d The duck thought she was making a rude noise and flew away.", anim: "shake", audio: "p6.mp3", speech: [0.04, 12.40] },
+      { img: "p7.svg", text: "Later that day, she happened upon a small bird in a tree. The little bird chirped, \u201cHi, I'm Wren. Who are you?\u201d", anim: "flutter", audio: "p7.mp3", speech: [0.04, 8.60] },
+      { img: "p8.svg", text: "The pterodactyl took a really big breath. This time she was going to get it right. This time she was going to make a friend.", anim: "grow", audio: "p8.mp3", speech: [0.03, 8.63] },
+      { img: "p9.svg", text: "Only this time, she said her name louder and worse than before. \u201cPaw Paw-Tero Tero-Wrack Wrack-Tow Tow-Whack Whack-Tile Tile-Tattle!\u201d Even worse, she burped at the same time. She blasted the little bird right off the branch. The pterodactyl was as sad as sad could be.", anim: "shake", audio: "p9.mp3", speech: [0.05, 22.31] },
+      { img: "p10.svg", text: "She had been sitting for a time when an owl landed beside her. \u201cWho are you?\u201d he asked.", anim: "peek", audio: "p10.mp3", speech: [0.04, 6.48] },
+      { img: "p11.svg", text: "\u201cI'm nobody because I can't pronounce my name,\u201d she said. \u201cBut you must be somebody,\u201d chuckled Owl, \u201cbecause I know your name.\u201d", anim: "sway", audio: "p11.mp3", speech: [0.05, 10.63] },
+      { img: "p12.svg", text: "\u201cWhen you rip something, what do you do?\u201d he asked. \u201cYou tear it,\u201d she answered. \u201cGood,\u201d said Owl. \u201cAnd you use what to pin a paper to the wall?\u201d \u201cA tack,\u201d she answered brightly.", anim: "pulse", audio: "p12.mp3", speech: [0.05, 16.44] },
+      { img: "p13.svg", text: "\u201cNow make the T in tack a D and set it next to this tree, which is really what?\u201d \u201cTall!\u201d she laughed.", anim: "grow", audio: "p13.mp3", speech: [0.04, 8.93] },
+      { img: "p14.svg", text: "\u201cNow put it all together,\u201d he whooed. \u201cTear Tear-A A-Dack Dack-Tall.\u201d \u201cYou got it,\u201d laughed Owl as he flew away. \u201cI'm an owl and you are a pterodactyl. Tear A Dack Tall!\u201d", anim: "flutter", audio: "p14.mp3", speech: [0.03, 18.05] },
+      { img: "p15.svg", text: "From then and thereafter, the pterodactyl had lots of friends. Together they sat on the bending branch and sipped tea.", anim: "sway", audio: "p15.mp3", speech: [0.06, 8.75] },
+      { img: "p16.svg", text: "She would murmur, \u201cYou are Wren. You are Duck. I am the Tear Tear-A A-Dack Dack-Tall, Pterodactyl!\u201d And she was, and she is to this very day.", anim: "bounce", audio: "p16.mp3", speech: [0.03, 13.97] }
+    ] },
+  { id: "changes", title: "Changes", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Changes", anim: "sway", audio: "title.mp3", speech: [0.08, 0.72] },
+      { img: "p3.svg", text: "Things are always changing, like the clock, the weather, and even me. It seems nothing ever stays the same.", anim: "turn", audio: "p3.mp3", speech: [0.10, 8.14] },
+      { img: "p4.svg", text: "My life has been full of changes. Sometimes I don't feel good about them, but then later it gets better.", anim: "sway", audio: "p4.mp3", speech: [0.08, 6.93] },
+      { img: "p5.svg", text: "Taffy, my kitty, ran away. We have looked for him all over, but we cannot find him anywhere. I miss Taffy a lot, and I am sad.", anim: "sway", audio: "p5.mp3", speech: [0.07, 10.50] },
+      { img: "p6.svg", text: "Dad says that we can get another kitty. That makes me feel better. I don't know what I will name him, but I will always remember Taffy.", anim: "rock", audio: "p6.mp3", speech: [0.09, 9.20] },
+      { img: "p7.svg", text: "My best friend, Robin, just moved away. The moving van took away everything, and the house is empty. I wish Robin were here to play with me.", anim: "drive", audio: "p7.mp3", speech: [0.08, 9.64] },
+      { img: "p8.svg", text: "Robin now lives in the mountains. I have never seen mountains, but they sound like fun to visit. Mom says we can take an airplane, so I can see Robin and play with her again.", anim: "fly", audio: "p8.mp3", speech: [0.08, 11.29] },
+      { img: "p9.svg", text: "The day I started the new school year, I was scared of all the new children in my class. I was afraid that they wouldn't like me, and that I couldn't run as fast as they do.", anim: "wobble", audio: "p9.mp3", speech: [0.05, 10.30] },
+      { img: "p10.svg", text: "Now I am happy because I have made lots of new friends. I like Sarah and Ana, and Mary Lou, who makes me laugh. I love my class and my teacher.", anim: "bounce", audio: "p10.mp3", speech: [0.10, 11.36] },
+      { img: "p11.svg", text: "Mom just took a new job at an office downtown. She's not here when I come home from school. My Aunt Barbara is here to give me cookies and milk.", anim: "sway", audio: "p11.mp3", speech: [0.11, 9.30] },
+      { img: "p12.svg", text: "Then I wait and wait for Mom to come home. When the hands of the clock point straight up and down, she comes home, and that makes me happy.", anim: "hop", audio: "p12.mp3", speech: [0.05, 9.72] },
+      { img: "p13.svg", text: "Things are always changing, even with me. Yesterday I looked in the mirror. My face looked like a Halloween pumpkin because I lost my first tooth.", anim: "wiggle", audio: "p13.mp3", speech: [0.07, 10.89] },
+      { img: "p14.svg", text: "I had a big surprise when I woke up this morning. My tooth was gone from under my pillow. There was a note from the tooth fairy and a whole quarter. I'm going to save it to buy some colored pencils.", anim: "bounce", audio: "p14.mp3", speech: [0.07, 12.41] },
+      { img: "p15.svg", text: "In school I learned that crawly caterpillars change into butterflies. And tiny acorn nuts grow into great big oak trees.", anim: "grow", audio: "p15.mp3", speech: [0.08, 8.87] },
+      { img: "p16.svg", text: "Mom says that long ago, she was little like me. Do you think some day I will change and be a grownup? I think I will be an artist.", anim: "sway", audio: "p16.mp3", speech: [0.06, 10.21] }
+    ] },
+  { id: "darbys-birthday-party", title: "Darby's Birthday Party", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Darby's Birthday Party", anim: "bounce", audio: "title.mp3", speech: [0.03, 1.60] },
+      { img: "p3.svg", text: "Darby the dog's birthday was just two days away. On Friday, Darby would be 15 years old. That is old for a dog.", anim: "sway", audio: "p3.mp3", speech: [0.03, 9.59] },
+      { img: "p4.svg", text: "\u201cWhat shall we plan for Darby's birthday?\u201d asked Mia. \u201cIt is just two days away, and we haven't planned anything.\u201d \u201cWe'd better think of something fast,\u201d said Mike. \u201cDarby will be unhappy if we do nothing on his birthday. We always do something for Darby's birthday.\u201d", anim: "wobble", audio: "p4.mp3", speech: [0.03, 19.80] },
+      { img: "p5.svg", text: "\u201cShall we have a party? Shall we take him to the park? Shall we take him to the beach?\u201d asked Mia. \u201cOr shall we take him on a hike? It is a special birthday because Darby will be 15 years old.\u201d", anim: "pulse", audio: "p5.mp3", speech: [0.03, 15.21] },
+      { img: "p6.svg", text: "\u201cWe must plan a special party for Darby,\u201d said Mike. \u201cWe have always had a party for Darby on his birthday. And he will be 15 years old. We have to plan a very special party.\u201d", anim: "bounce", audio: "p6.mp3", speech: [0.06, 13.71] },
+      { img: "p7.svg", text: "\u201cLet's make a list,\u201d said Mike. \u201cWho shall we invite to Darby's party? What shall we have to eat?\u201d", anim: "pulse", audio: "p7.mp3", speech: [0.06, 7.33] },
+      { img: "p8.svg", text: "\u201cWhere shall we have the party? What shall we do for fun? What games shall we play?\u201d", anim: "wobble", audio: "p8.mp3", speech: [0.04, 6.71] },
+      { img: "p9.svg", text: "Mike and Mia planned a special party for Darby. They invited Darby's favorite friends. They planned Darby's favorite games. And they shopped for Darby's favorite food.", anim: "bounce", audio: "p9.mp3", speech: [0.04, 12.89] },
+      { img: "p10.svg", text: "But they did not know where to have the party. Mike and Mia went to the park. \u201cIs this a good place for the party?\u201d asked Mia. \u201cNo,\u201d said Mike. \u201cIt is not special.\u201d", anim: "swing", audio: "p10.mp3", speech: [0.10, 14.68] },
+      { img: "p11.svg", text: "They went to the beach. \u201cIs this a good place for the party?\u201d asked Mia. \u201cNo,\u201d said Mike. \u201cIt is not special.\u201d", anim: "sway", audio: "p11.mp3", speech: [0.04, 9.45] },
+      { img: "p12.svg", text: "They went to the woods. \u201cIs this a good place for a party?\u201d asked Mia. \u201cNo,\u201d said Mike. \u201cIt is not special.\u201d", anim: "sway", audio: "p12.mp3", speech: [0.03, 9.42] },
+      { img: "p13.svg", text: "They went to the mall. \u201cIs this a good place for a party?\u201d asked Mia. \u201cNot for a dog,\u201d said Mike.", anim: "shake", audio: "p13.mp3", speech: [0.04, 8.36] },
+      { img: "p14.svg", text: "Soon it was Friday. It was the day of Darby's birthday party. Where did they have the party?", anim: "pulse", audio: "p14.mp3", speech: [0.07, 6.90] },
+      { img: "p15.svg", text: "At the zoo, of course. It was Darby's favorite place.", anim: "hop", audio: "p15.mp3", speech: [0.04, 4.65] },
+      { img: "p16.svg", text: "Darby saw all of his zoo friends. And they all sang, \u201cHappy Birthday to Darby.\u201d", anim: "bounce", audio: "p16.mp3", speech: [0.03, 6.51] }
+    ] },
+  { id: "feliz-navidad-carlos", title: "Feliz Navidad, Carlos!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Feliz Navidad, Carlos!", anim: "bounce", audio: "title.mp3", speech: [0.09, 1.88] },
+      { img: "p3.svg", text: "School was out for winter break. Carlos and his family packed to go to Monterrey, Mexico. \u201cIt's our first trip back since we moved to America,\u201d said Carlos. \u201cI can't wait to see everyone!\u201d", anim: "bounce", audio: "p3.mp3", speech: [0.10, 13.52] },
+      { img: "p4.svg", text: "Carlos sat by the window on the airplane. He saw clouds and blue sky. Then he saw the mountains around Monterrey. \u201cWe're almost there!\u201d he said.", anim: "fly", audio: "p4.mp3", speech: [0.07, 11.48] },
+      { img: "p5.svg", text: "Carlos's aunt, uncle, and cousins met them at the airport. \u201cFeliz Navidad!\u201d said his uncle. \u201cYou are home! This will be a wonderful celebration, now!\u201d", anim: "hop", audio: "p5.mp3", speech: [0.18, 11.66] },
+      { img: "p6.svg", text: "They had arrived in time to join in Las Posadas. Candles in paper bags lined the sidewalks. Neighborhood children acted out Mary and Joseph's journey to Bethlehem.", anim: "march", audio: "p6.mp3", speech: [0.13, 12.22] },
+      { img: "p7.svg", text: "Carlos, Selena, and Mateo walked the Posada with their cousins. They knocked on the first door. They sang a song and asked, \u201cMay we stay?\u201d They were told \u201cNo.\u201d", anim: "march", audio: "p7.mp3", speech: [0.07, 12.57] },
+      { img: "p8.svg", text: "They knocked on the second door. They were told \u201cNo\u201d again. They knocked on the third door. \u201cCome in!\u201d the neighbors said.", anim: "pulse", audio: "p8.mp3", speech: [0.19, 8.56] },
+      { img: "p9.svg", text: "A fiesta was inside! There were sweets and hot chocolate for everyone. There was even a pi\u00f1ata!", anim: "bounce", audio: "p9.mp3", speech: [0.04, 7.19] },
+      { img: "p10.svg", text: "\u201cMay I try to break the pi\u00f1ata?\u201d Carlos asked. \u201cI play baseball at my school. I can swing hard.\u201d", anim: "swing", audio: "p10.mp3", speech: [0.02, 6.79] },
+      { img: "p11.svg", text: "Carlos was blindfolded. He hit the pi\u00f1ata and it split open! Treats and toys spilled out everywhere.", anim: "shake", audio: "p11.mp3", speech: [0.03, 7.49] },
+      { img: "p12.svg", text: "They heard a boom and pop pop. \u201cFireworks!\u201d Mateo yelled. Red, green, and blue lights filled the night sky. \u201cIt's so beautiful!\u201d said his cousin.", anim: "pulse", audio: "p12.mp3", speech: [0.06, 11.66] },
+      { img: "p13.svg", text: "At midnight, the family walked to the old church. Inside, the dark church glowed from the light of candles. It was very quiet. Carlos watched the candles flicker all around him.", anim: "sway", audio: "p13.mp3", speech: [0.19, 13.14] },
+      { img: "p14.svg", text: "Back at their uncle's home, they found more food and treats waiting for them. \u201cThis Navidad has been the best!\u201d said Carlos. \u201cWe are lucky.\u201d \u201cWe can celebrate with our new friends in America and our family here in Mexico.\u201d", anim: "bounce", audio: "p14.mp3", speech: [0.27, 15.48] },
+      { img: "p15.svg", text: "Carlos, Selena, and Mateo were ready for sleep. But Selena remembered something. \u201cPapa, when will we open our presents?\u201d she asked. \u201cWe will each open one tomorrow, and the rest on January 6, Three Kings Day,\u201d Papa said.", anim: "rock", audio: "p15.mp3", speech: [0.07, 16.59] },
+      { img: "p16.svg", text: "\u201cI hope I get a calendar,\u201d Carlos said to Mama. \u201cI'll put a star in December,\u201d said Carlos. \u201cSo I know when we'll come back for Navidad, again!\u201d", anim: "sway", audio: "p16.mp3", speech: [0.03, 9.52] }
+    ] },
+  { id: "firefighters", title: "Firefighters", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Firefighters", anim: "drive", audio: "title.mp3", speech: [0.09, 1.01] },
+      { img: "p3.svg", text: "Introduction. Firefighters rush to fight a fire. Firefighters put out fires and save lives. They help keep fires from starting. They teach about fire safety.", anim: "drive", audio: "p3.mp3", speech: [0.07, 18.77] },
+      { img: "p4.svg", text: "Types of Fires. Firefighters put out fires in houses, shops, and factories. They also fight forest fires.", anim: "shake", audio: "p4.mp3", speech: [0.06, 12.43] },
+      { img: "p5.svg", text: "Firefighting Tools. Firefighters use many different tools. They spray water or foam on fires. They use ladders to reach high places. They break down doors with axes.", anim: "pulse", audio: "p5.mp3", speech: [0.07, 17.28] },
+      { img: "p6.svg", text: "Smoke masks protect firefighters from smoke. Fans remove smoke from rooms. Fire extinguishers can put out small fires.", anim: "sway", audio: "p6.mp3", speech: [0.08, 13.49] },
+      { img: "p7.svg", text: "Firefighting Machines. Fire trucks are important firefighting machines. The fire engine has a pump to spray water.", anim: "drive", audio: "p7.mp3", speech: [0.07, 11.66] },
+      { img: "p8.svg", text: "Ladder trucks carry ladders. Tanker trucks carry water. Rescue trucks carry tools to help trapped people.", anim: "drive", audio: "p8.mp3", speech: [0.09, 10.87] },
+      { img: "p9.svg", text: "There are other kinds of firefighting machines, too. Fireboats fight fires from the water.", anim: "swim", audio: "p9.mp3", speech: [0.05, 6.36] },
+      { img: "p10.svg", text: "Helicopters drop water on fires. Large planes help put out forest fires.", anim: "fly", audio: "p10.mp3", speech: [0.09, 8.57] },
+      { img: "p11.svg", text: "Becoming a Firefighter. Firefighters must be at least 18 years old. They must be strong and fit. They must also pass a written test.", anim: "march", audio: "p11.mp3", speech: [0.08, 14.21] },
+      { img: "p12.svg", text: "Firefighters go to firefighting school. They learn about different kinds of fires.", anim: "pulse", audio: "p12.mp3", speech: [0.07, 7.74] },
+      { img: "p13.svg", text: "Summary. Fires destroy thousands of buildings every year. Fires also take many lives and destroy forests.", anim: "sway", audio: "p13.mp3", speech: [0.09, 11.45] },
+      { img: "p14.svg", text: "Long ago, fires burned down entire cities. Today, firefighters put out fires and keep us safe.", anim: "bounce", audio: "p14.mp3", speech: [0.11, 10.44] }
+    ] },
+  { id: "garrett-morgan-and-the-traffic-signal", title: "Garrett Morgan and the Traffic Signal", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Garrett Morgan and the Traffic Signal", anim: "drive", audio: "title.mp3", speech: [0.06, 3.17] },
+      { img: "p3.svg", text: "Traffic Problems. In the 1920s, the streets were getting very busy. Many things shared the streets.", anim: "drive", audio: "p3.mp3", speech: [0.06, 10.37] },
+      { img: "p4.svg", text: "Cars were on the streets. Horses and buggies were on the streets. People and bikes were on the streets, too.", anim: "march", audio: "p4.mp3", speech: [0.12, 9.25] },
+      { img: "p5.svg", text: "A man named Garrett Morgan lived in Cleveland, Ohio. He saw a car on the street hit a horse and buggy. He saw that the streets were not safe.", anim: "shake", audio: "p5.mp3", speech: [0.03, 15.36] },
+      { img: "p6.svg", text: "Making a Plan. Each day more traffic was on the streets. Mr. Morgan knew there would be more traffic problems. He thought about how to solve these problems.", anim: "wobble", audio: "p6.mp3", speech: [0.08, 16.98] },
+      { img: "p7.svg", text: "Mr. Morgan knew Cleveland needed a way to help the traffic. He thought about how to do this. He made a plan for a traffic signal.", anim: "pulse", audio: "p7.mp3", speech: [0.09, 13.01] },
+      { img: "p8.svg", text: "The Traffic Signal. The traffic signal had arms. The arms went up and down.", anim: "rock", audio: "p8.mp3", speech: [0.03, 8.71] },
+      { img: "p9.svg", text: "Later, traffic signals used lights. The lights told traffic when to stop and when to go.", anim: "pulse", audio: "p9.mp3", speech: [0.05, 10.08] },
+      { img: "p10.svg", text: "Mr. Morgan's traffic signal could also stop all traffic. Then it was safe for people to cross the street.", anim: "march", audio: "p10.mp3", speech: [0.04, 10.89] },
+      { img: "p11.svg", text: "The traffic signal was put on street corners. It was easy to make traffic stop and go at corners. Mr. Morgan's plan worked!", anim: "bounce", audio: "p11.mp3", speech: [0.05, 13.27] },
+      { img: "p12.svg", text: "The Man with the Plan. Garrett Morgan made the streets safe for people, cars, and horses and buggies.", anim: "sway", audio: "p12.mp3", speech: [0.04, 11.41] },
+      { img: "p13.svg", text: "Mr. Morgan also made other things. He made a mask to help keep firefighters safe. He also started a newspaper in Cleveland.", anim: "pulse", audio: "p13.mp3", speech: [0.05, 12.78] },
+      { img: "p14.svg", text: "Mr. Morgan was a problem solver. He saw a problem. He looked for a way to solve it.", anim: "bounce", audio: "p14.mp3", speech: [0.05, 8.15] }
+    ] },
+  { id: "going-to-the-art-museum", title: "Going to the Art Museum", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Going to the Art Museum", anim: "sway", audio: "title.mp3", speech: [0.10, 2.06] },
+      { img: "p3.svg", text: "My sister and I are going to the art museum. It is the Getty Museum in Los Angeles.", anim: "march", audio: "p3.mp3", speech: [0.04, 6.64] },
+      { img: "p4.svg", text: "A shuttle will take us to the museum. We can see the museum from the window. The building is a work of art, too.", anim: "drive", audio: "p4.mp3", speech: [0.06, 9.38] },
+      { img: "p5.svg", text: "This is a map of the museum. The map tells us where the shows are and what is in them. We use the map to decide what we want to see.", anim: "pulse", audio: "p5.mp3", speech: [0.07, 10.75] },
+      { img: "p6.svg", text: "The museum is having a special show. It has very old art from two cities in Italy. One of the cities was buried by a volcano. The show looks exciting.", anim: "shake", audio: "p6.mp3", speech: [0.05, 14.22] },
+      { img: "p7.svg", text: "This is a very big painting. The light on the woman's dress makes it look like she's really sitting here. A note on the wall tells us about the artist and the painting.", anim: "sway", audio: "p7.mp3", speech: [0.04, 11.71] },
+      { img: "p8.svg", text: "This is a very old sculpture. Parts of it have broken off. But you can still see how the man looked. I wonder if he was a king.", anim: "peek", audio: "p8.mp3", speech: [0.07, 11.77] },
+      { img: "p9.svg", text: "I like this painting. It seems like the little girl is looking down at us. She looks surprised to see us here.", anim: "peek", audio: "p9.mp3", speech: [0.04, 9.35] },
+      { img: "p10.svg", text: "These old paintings are very beautiful. The lines on the lady's collar and dress are so small. The artist must have used a very tiny brush.", anim: "sway", audio: "p10.mp3", speech: [0.05, 11.97] },
+      { img: "p11.svg", text: "It's time for a snack. The museum has a snack bar that sells food and drinks. My sister is having lunch.", anim: "bounce", audio: "p11.mp3", speech: [0.04, 8.54] },
+      { img: "p12.svg", text: "This is my sister's favorite part of the museum. There is a room with costumes in it. She is dressing up to look like one of the people in the old paintings. Then she gets her picture taken.", anim: "turn", audio: "p12.mp3", speech: [0.06, 14.30] },
+      { img: "p13.svg", text: "We can even make art ourselves. The museum has special benches used for drawing. We use pencils and paper to draw the flowers. A picture of flowers is called a still life.", anim: "pulse", audio: "p13.mp3", speech: [0.05, 15.18] },
+      { img: "p14.svg", text: "The museum has too many paintings to show at once. Some paintings are stored away. You can see the stored paintings on the computer. The computer has a note about each painting and artist.", anim: "pulse", audio: "p14.mp3", speech: [0.06, 15.95] },
+      { img: "p15.svg", text: "The museum has a gift shop. There are lots of books about art. They have books for kids, too. Some of the art is really colorful and crazy. I think I'd like to have this book.", anim: "wiggle", audio: "p15.mp3", speech: [0.06, 16.45] },
+      { img: "p16.svg", text: "My sister and I are tired, but we had fun. The art museum is a great place to visit. I hope we go to the art museum again soon.", anim: "rock", audio: "p16.mp3", speech: [0.10, 11.68] }
+    ] },
+  { id: "guess-that-president", title: "Guess That President", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Guess That President", anim: "peek", audio: "title.mp3", speech: [0.10, 1.65] },
+      { img: "p3.svg", text: "Guess That President. You never know who will be president one day. Here are some stories of kids who grew up to become president. Can you guess which president each story is about?", anim: "peek", audio: "p3.mp3", speech: [0.20, 13.86] },
+      { img: "p4.svg", text: "Sick Child. He was often sick as a boy and could not go to school. He was taught at home. He made himself strong by playing outside the house and boxing.", anim: "bounce", audio: "p4.mp3", speech: [0.12, 13.22] },
+      { img: "p5.svg", text: "When he grew up, Teddy Roosevelt still loved the outdoor life. He hunted and fished. He took long hikes. He went to new places.", anim: "march", audio: "p5.mp3", speech: [0.09, 10.68] },
+      { img: "p6.svg", text: "Lost Both Parents. This boy's parents had both died by the time he was nine. He worked in gold mines as a young man. He became rich from his work before he turned forty.", anim: "sway", audio: "p6.mp3", speech: [0.14, 14.01] },
+      { img: "p7.svg", text: "Herbert Hoover did not take any money for being president. He gave the money to help others.", anim: "pulse", audio: "p7.mp3", speech: [0.09, 6.20] },
+      { img: "p8.svg", text: "Late Reader. This president did not learn to read until he was eleven. He grew up to be a teacher. He went on to run a college.", anim: "pulse", audio: "p8.mp3", speech: [0.12, 11.18] },
+      { img: "p9.svg", text: "Though he learned to read at a late age, Woodrow Wilson was very smart. He started a group that helped countries work out their problems instead of going to war.", anim: "sway", audio: "p9.mp3", speech: [0.07, 10.95] },
+      { img: "p10.svg", text: "World Traveler. This boy spent many years growing up outside the United States. When he was only fourteen, he went to Russia on a job for the U.S. government.", anim: "fly", audio: "p10.mp3", speech: [0.08, 12.57] },
+      { img: "p11.svg", text: "John Quincy Adams worked for the government his whole life. He was the son of another U.S. president, John Adams.", anim: "sway", audio: "p11.mp3", speech: [0.14, 8.09] },
+      { img: "p12.svg", text: "Good with Horses. When he was only nine, farmers paid him to train their horses. He set a horse-jumping record at his college.", anim: "hop", audio: "p12.mp3", speech: [0.16, 10.61] },
+      { img: "p13.svg", text: "Ulysses S. Grant was a famous general in the army before he became president. When he was a young man, he wanted to be a math teacher.", anim: "march", audio: "p13.mp3", speech: [0.07, 9.35] },
+      { img: "p14.svg", text: "Do You Know? The president of the United States must be at least 35 years old. The youngest person to become president was Theodore Roosevelt at age 42. The oldest person to become president was Ronald Reagan. Reagan was almost 74 when he took office in 1985.", anim: "pulse", audio: "p14.mp3", speech: [0.26, 22.93] }
+    ] },
+  { id: "hannahs-townspeople", title: "Hannah's Townspeople", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Hannah's Townspeople", anim: "bounce", audio: "title.mp3", speech: [0.09, 1.51] },
+      { img: "p3.svg", text: "\u201cI'm building the fire station!\u201d said Hannah. \u201cI'm building the pizza place,\u201d said Andy. Their school project was almost done.", anim: "pulse", audio: "p3.mp3", speech: [0.06, 6.92] },
+      { img: "p4.svg", text: "The friends looked at their town. It had a police station and a school. It had an ice cream store, too! \u201cNow we need some people,\u201d said Hannah.", anim: "sway", audio: "p4.mp3", speech: [0.07, 8.94] },
+      { img: "p5.svg", text: "\u201cMom, can you take us to the store to buy people for our town?\u201d asked Hannah. \u201cNot now, sweetie. I'm making dinner,\u201d said her mom.", anim: "wobble", audio: "p5.mp3", speech: [0.04, 7.47] },
+      { img: "p6.svg", text: "\u201cUgghhh!\u201d Hannah groaned. \u201cWe need people!\u201d", anim: "shake", audio: "p6.mp3", speech: [0.05, 3.93] },
+      { img: "p7.svg", text: "Hannah went into her older sister Kate's room. Kate was playing outside. Hannah stood on a stool to reach the tiny dolls from around the world.", anim: "peek", audio: "p7.mp3", speech: [0.05, 9.62] },
+      { img: "p8.svg", text: "Then Hannah quickly walked past the kitchen. \u201cHannah,\u201d said her mom. \u201cYou know you can't play with Kate's dolls without asking her first.\u201d", anim: "wobble", audio: "p8.mp3", speech: [0.06, 7.97] },
+      { img: "p9.svg", text: "\u201cBut we need people!\u201d cried Hannah. \u201cYou can use my baby dolls,\u201d offered Lucy.", anim: "shake", audio: "p9.mp3", speech: [0.07, 5.03] },
+      { img: "p10.svg", text: "Hannah's three-year-old sister, Lucy, held out two baby dolls. \u201cThose dolls are too big for our town,\u201d pouted Hannah. \u201cBut thanks anyway,\u201d she said.", anim: "sway", audio: "p10.mp3", speech: [0.06, 9.05] },
+      { img: "p11.svg", text: "Then Hannah smiled a big smile. She ran to her room to get her art box.", anim: "hop", audio: "p11.mp3", speech: [0.09, 5.23] },
+      { img: "p12.svg", text: "\u201cLet's MAKE the people!\u201d she shouted. \u201cYeah!\u201d agreed Andy. \u201cI'll make the workers,\u201d he said. \u201cI'll make the shoppers,\u201d Hannah said.", anim: "hop", audio: "p12.mp3", speech: [0.06, 7.57] },
+      { img: "p13.svg", text: "The friends colored and cut. They glued, and they taped.", anim: "pulse", audio: "p13.mp3", speech: [0.06, 3.75] },
+      { img: "p14.svg", text: "Glitter, yarn, paper, and cloth made popsicle sticks become . . .", anim: "grow", audio: "p14.mp3", speech: [0.05, 5.72] },
+      { img: "p15.svg", text: ". . . firefighters, teachers, police officers, pizza makers, and ice cream scoopers!", anim: "bounce", audio: "p15.mp3", speech: [0.05, 6.21] },
+      { img: "p16.svg", text: "\u201cNeat!\u201d said Lucy. \u201cWow!\u201d said Hannah's mom. \u201cCool!\u201d said Kate. \u201cTomorrow, let's build a zoo and make our own animals,\u201d said Andy. \u201cGreat idea!\u201d said Hannah.", anim: "bounce", audio: "p16.mp3", speech: [0.06, 10.30] }
+    ] },
+  { id: "heroes-of-september-11", title: "Heroes of September 11", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Heroes of September 11", anim: "sway", audio: "title.mp3", speech: [0.10, 1.98] },
+      { img: "p3.svg", text: "Emergency. New York City faced an emergency on September 11, 2001. Planes hit two huge buildings. The buildings caught fire. People inside needed to get out. Hurt people needed to find doctors. The fire left a mess that was not safe. Many brave heroes stepped in to help.", anim: "sway", audio: "p3.mp3", speech: [0.10, 29.38] },
+      { img: "p4.svg", text: "Office Workers. The burning buildings filled with smoke. It wasn't safe to use the elevators. People rushed down the stairs.", anim: "march", audio: "p4.mp3", speech: [0.16, 10.42] },
+      { img: "p5.svg", text: "Two men saw a woman in a wheelchair on floor 68. They saw she needed help, so the men carried her to safety. Many office workers stopped to help others that day.", anim: "march", audio: "p5.mp3", speech: [0.12, 13.83] },
+      { img: "p6.svg", text: "Dogs. Not all the heroes were people. Some were dogs. About 400 dogs helped that day. Some dogs looked for hurt and lost people to rescue. Some dogs just helped people feel better.", anim: "wiggle", audio: "p6.mp3", speech: [0.10, 17.48] },
+      { img: "p7.svg", text: "One dog was inside when the fire started. She helped her owner, a blind office worker. The dog led her owner down to safety from floor 78!", anim: "march", audio: "p7.mp3", speech: [0.14, 12.16] },
+      { img: "p8.svg", text: "Firefighters. Firefighters raced to the burning buildings and ran inside. They put themselves in danger to save others.", anim: "drive", audio: "p8.mp3", speech: [0.09, 10.07] },
+      { img: "p9.svg", text: "Other firefighters cleared the area around the burning buildings. They moved everyone away from danger.", anim: "march", audio: "p9.mp3", speech: [0.12, 7.53] },
+      { img: "p10.svg", text: "Firefighters looked for people to rescue. They found lost people and took hurt ones to doctors.", anim: "pulse", audio: "p10.mp3", speech: [0.10, 7.73] },
+      { img: "p11.svg", text: "Iron Workers. The burned buildings fell down. Piles of broken walls and floors lay everywhere. These ruins were not safe.", anim: "sway", audio: "p11.mp3", speech: [0.11, 12.29] },
+      { img: "p12.svg", text: "Iron workers came from all over to help. Iron workers are builders. Some of them had built the buildings that burned.", anim: "march", audio: "p12.mp3", speech: [0.07, 10.05] },
+      { img: "p13.svg", text: "The iron workers had to work with care to clean up the ruins. They put themselves in danger every day until the mess was safe.", anim: "pulse", audio: "p13.mp3", speech: [0.12, 10.32] },
+      { img: "p14.svg", text: "Help in Hard Times. This emergency showed how brave people and dogs can be. They faced danger to keep others safe. Sometimes they felt afraid, but fear didn't stop these heroes from helping others.", anim: "bounce", audio: "p14.mp3", speech: [0.08, 20.46] }
+    ] },
+  { id: "im-the-tall-one", title: "I'm the Tall One", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "I'm the Tall One", anim: "bounce", audio: "title.mp3", speech: [0.03, 1.41] },
+      { img: "p3.svg", text: "I've always been taller than everyone else my age. My legs didn't fit under the desks at school, and my clothes never fit.", anim: "sway", audio: "p3.mp3", speech: [0.05, 10.10] },
+      { img: "p4.svg", text: "I was also extremely skinny. Others teased me\u2014even my friends! They called me string bean and slim, and asked, \"How's the weather up there?\"", anim: "wobble", audio: "p4.mp3", speech: [0.04, 12.04] },
+      { img: "p5.svg", text: "I hated being so tall because I felt different and odd.", anim: "sway", audio: "p5.mp3", speech: [0.11, 4.84] },
+      { img: "p6.svg", text: "I tried to slouch to look shorter, but Mom wouldn't let me. She always nudged my back and said, \"Stand up straight!\"", anim: "rock", audio: "p6.mp3", speech: [0.04, 9.39] },
+      { img: "p7.svg", text: "\"Being tall is great!\" Dad would say. He was tall, too. \"You're crazy,\" I would reply. \"Being this tall is the worst thing in the world.\"", anim: "shake", audio: "p7.mp3", speech: [0.04, 11.46] },
+      { img: "p8.svg", text: "One year, my family went to a big amusement park. Because I was so tall, the man selling tickets thought I was older than ten.", anim: "march", audio: "p8.mp3", speech: [0.06, 10.25] },
+      { img: "p9.svg", text: "He said my parents had to pay more money for my ticket. I thought he wouldn't let me inside. My older sister laughed at me when I almost started to cry.", anim: "wobble", audio: "p9.mp3", speech: [0.10, 11.12] },
+      { img: "p10.svg", text: "Mom and Dad paid the extra money, and I felt really bad. I tried to have fun, but I just didn't feel like it anymore. Mom had to keep nudging my back to get me to stand up straight.", anim: "march", audio: "p10.mp3", speech: [0.04, 14.38] },
+      { img: "p11.svg", text: "Then I started to notice something. When we went on rides for kids my own age, people gave me weird looks. I figured out that everyone thought I was older, which was pretty cool.", anim: "turn", audio: "p11.mp3", speech: [0.07, 13.16] },
+      { img: "p12.svg", text: "After lunch, my older sister wanted to see the scary rides. She ran up to each sign that said, \"You must be this tall to ride.\" She was always an inch or two too short. Dad said I should measure myself\u2014and I was tall enough!", anim: "grow", audio: "p12.mp3", speech: [0.04, 17.61] },
+      { img: "p13.svg", text: "Mom didn't like scary rides. My sister waited with my mom and pouted while Dad and I went on the rides. I threw up, but they were the most fun I'd had in my life! After washing my face, Dad and I went on ride after ride.", anim: "glide", audio: "p13.mp3", speech: [0.13, 17.24] },
+      { img: "p14.svg", text: "\"Still think being tall is horrible?\" Dad asked while we waited in line for another ride. \"No way!\" I said. It was the first time I felt proud of my height. Mom didn't have to nudge me for weeks after that trip.", anim: "bounce", audio: "p14.mp3", speech: [0.11, 15.30] }
+    ] },
+  { id: "its-cinco-de-mayo-carlos", title: "It's Cinco de Mayo, Carlos!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "It's Cinco de Mayo, Carlos!", anim: "bounce", audio: "title.mp3", speech: [0.13, 1.97] },
+      { img: "p3.svg", text: "Carlos and Maria walked past the city park after the baseball game. \"It's almost Cinco de Mayo,\" Carlos said. \"The festival is only a month away.\"", anim: "march", audio: "p3.mp3", speech: [0.08, 11.36] },
+      { img: "p4.svg", text: "\"Miss Lopez is teaching us a special dance for the festival,\" said Maria. \"We need one more boy.\"", anim: "sway", audio: "p4.mp3", speech: [0.07, 7.07] },
+      { img: "p5.svg", text: "\"Will you dance with us?\" asked Maria. \"Are you dancing in front of people?\" asked Carlos. \"Miss Lopez will help you,\" said Maria, smiling.", anim: "wobble", audio: "p5.mp3", speech: [0.03, 11.29] },
+      { img: "p6.svg", text: "That evening, Carlos asked Abuela about Cinco de Mayo. \"There was a big battle on May 5th, in 1862,\" said Abuela. \"A big army came to attack the small town of Puebla.\"", anim: "rock", audio: "p6.mp3", speech: [0.03, 15.24] },
+      { img: "p7.svg", text: "\"Only a small group of young soldiers lived in Puebla. They were scared, but they didn't give up,\" said Abuela.", anim: "pulse", audio: "p7.mp3", speech: [0.07, 7.45] },
+      { img: "p8.svg", text: "\"The big army didn't think the young soldiers would fight,\" said Abuela. \"But the young soldiers won!\" she said. \"So, that's what we celebrate on Cinco de Mayo!\" said Carlos.", anim: "bounce", audio: "p8.mp3", speech: [0.04, 12.38] },
+      { img: "p9.svg", text: "Carlos couldn't sleep that night. He thought about the soldiers. He thought about learning the dance. \"I can be brave, too,\" he said.", anim: "float", audio: "p9.mp3", speech: [0.14, 9.82] },
+      { img: "p10.svg", text: "Miss Lopez showed Carlos the steps. He stepped on Maria's foot. He tripped and slipped. \"Don't worry,\" said Maria. \"You'll get better.\"", anim: "wobble", audio: "p10.mp3", speech: [0.07, 11.07] },
+      { img: "p11.svg", text: "Carlos felt he would never learn. But he didn't give up. His father gave him a surprise on the morning of the festival. \"Real cowboy boots!\" Carlos said.", anim: "grow", audio: "p11.mp3", speech: [0.11, 11.30] },
+      { img: "p12.svg", text: "There were so many things to see. Carlos and Maria stopped to watch a puppet show. The crowd was clapping. \"I hope they clap for us,\" said Carlos.", anim: "sway", audio: "p12.mp3", speech: [0.04, 10.26] },
+      { img: "p13.svg", text: "They saw rows of shining cars. \"Let's look at the hot rods!\" he said. \"Hurry, Carlos!\" said Maria. \"We just have time to put on our costumes.\"", anim: "drive", audio: "p13.mp3", speech: [0.06, 10.08] },
+      { img: "p14.svg", text: "It was time for their dance. Carlos looked at the big crowd. His heart pounded. \"You can do it,\" whispered Maria.", anim: "shake", audio: "p14.mp3", speech: [0.10, 8.98] },
+      { img: "p15.svg", text: "Then the music started. People began to clap in time to the music. Carlos stomped his feet in his new cowboy boots.", anim: "stomp", audio: "p15.mp3", speech: [0.14, 8.77] },
+      { img: "p16.svg", text: "Suddenly, the music stopped. It was over. He hadn't tripped once. The crowd cheered and clapped. Abuela's cheer was the loudest!", anim: "bounce", audio: "p16.mp3", speech: [0.07, 10.84] }
+    ] },
+  { id: "leopard-ram-and-jackal", title: "Leopard, Ram, and Jackal", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Leopard, Ram, and Jackal", anim: "sway", audio: "title.mp3", speech: [0.50, 2.39] },
+      { img: "p3.svg", text: "One day, Leopard went out hunting. He came upon Ram's house. Leopard was a great hunter, but he had never seen Ram in his life.", anim: "crawl", audio: "p3.mp3", speech: [0.52, 11.43] },
+      { img: "p4.svg", text: "Leopard was a little afraid of him. He went to Ram and said meekly, \"Good day, friend. Who might you be?\" \"I am Ram,\" said Ram in a gruff voice. \"Who are you?\"", anim: "shake", audio: "p4.mp3", speech: [0.35, 14.48] },
+      { img: "p5.svg", text: "\"I am only Leopard,\" said Leopard softly. Leopard was so scared, he ran straight home. As soon as Leopard got home, he went to Jackal. Jackal's house was close by.", anim: "hop", audio: "p5.mp3", speech: [0.59, 13.76] },
+      { img: "p6.svg", text: "\"I had such a fright!\" panted Leopard. \"I saw such a fierce fellow! He had a large head, terrible horns, and a rough voice! He said his name was Ram.\"", anim: "shake", audio: "p6.mp3", speech: [0.61, 13.21] },
+      { img: "p7.svg", text: "\"How foolish you are!\" Jackal laughed. \"Ram cannot hurt a flea, and his meat is juicy and sweet. I thought you were a hunter. Tomorrow we shall go and eat him.\"", anim: "rock", audio: "p7.mp3", speech: [0.47, 14.37] },
+      { img: "p8.svg", text: "Leopard was still afraid. He wanted to seem brave, so he said he would go. The next day, Jackal tied Leopard to his leg with a string. This way, Leopard could not run away.", anim: "march", audio: "p8.mp3", speech: [0.35, 15.33] },
+      { img: "p9.svg", text: "Ram saw the two friends as they came to the top of the hill. Ram ran into his house. \"Wife, what shall we do?\" he asked. \"Jackal and Leopard are both after us.\"", anim: "wobble", audio: "p9.mp3", speech: [0.25, 14.26] },
+      { img: "p10.svg", text: "\"Have no fear,\" said his wife. \"Take our child in your arms and go outside. Pinch her to make her cry as if she were hungry.\"", anim: "sway", audio: "p10.mp3", speech: [0.15, 9.21] },
+      { img: "p11.svg", text: "Ram took the child and did as he was told. He stepped outside just as Leopard and Jackal arrived.", anim: "march", audio: "p11.mp3", speech: [0.53, 8.21] },
+      { img: "p12.svg", text: "As soon as Leopard saw Ram, he grew afraid. He pulled back, but Jackal jerked the string. \"Come on,\" he said. \"He cannot hurt you.\"", anim: "rock", audio: "p12.mp3", speech: [0.34, 10.57] },
+      { img: "p13.svg", text: "Ram saw Leopard's fear, and he pinched the child. The child began to cry, and Ram said in a rough voice, \"Jackal, you have done well. You have brought us the leopard to eat. You are just in time. My child is crying for food.\"", anim: "shake", audio: "p13.mp3", speech: [0.53, 19.88] },
+      { img: "p14.svg", text: "These words were more than Leopard could stand. He leaped away and began to run, dragging Jackal with him. Leopard ran up and down hills, through bushes, and under rocks. He did not look back until poor Jackal was bruised from head to toe.", anim: "hop", audio: "p14.mp3", speech: [0.25, 19.25] }
+    ] },
+  { id: "lets-make-shapes", title: "Let's Make Shapes!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Let's Make Shapes!", anim: "bounce", audio: "title.mp3", speech: [0.06, 1.99] },
+      { img: "p3.svg", text: "A line connects two points. A line is longer than it is wide. Lines can be short, and lines can be long. Lines can be straight, and lines can be curved.", anim: "glide", audio: "p3.mp3", speech: [0.08, 18.78] },
+      { img: "p4.svg", text: "You can bend lines to make a shape. You can join straight lines together to make a shape. You can join curved lines together to make a shape.", anim: "wiggle", audio: "p4.mp3", speech: [0.14, 13.48] },
+      { img: "p5.svg", text: "There are many kinds of shapes. Circles, squares, rectangles, and triangles are geometric shapes. We can use geometric shapes to draw many things.", anim: "pulse", audio: "p5.mp3", speech: [0.05, 15.49] },
+      { img: "p6.svg", text: "When a line goes all the way around, it makes a circle. You can use a circle, three small circles, and a curved line to make a face.", anim: "turn", audio: "p6.mp3", speech: [0.06, 13.01] },
+      { img: "p7.svg", text: "On another piece of paper, draw a circle. Then make it a mouse with eyes, ears, and whiskers. Use lines and more circles.", anim: "wiggle", audio: "p7.mp3", speech: [0.05, 12.70] },
+      { img: "p8.svg", text: "If we cut a circle in half, we get two half-circles. You can use four half-circles to draw a caterpillar.", anim: "crawl", audio: "p8.mp3", speech: [0.03, 9.16] },
+      { img: "p9.svg", text: "On another piece of paper, draw a half-circle. Then make it into a fish with eyes, a tail, and fins.", anim: "swim", audio: "p9.mp3", speech: [0.09, 9.68] },
+      { img: "p10.svg", text: "When a line turns a corner three times, it makes a triangle. Triangles have three sides and three corners. You can use triangles to make a face on a pumpkin.", anim: "rock", audio: "p10.mp3", speech: [0.19, 16.81] },
+      { img: "p11.svg", text: "On another piece of paper, draw a triangle. Then make it into a tree with leaves and a trunk.", anim: "sway", audio: "p11.mp3", speech: [0.04, 8.79] },
+      { img: "p12.svg", text: "When a line turns a corner four times, it makes a square. A square has four sides and four corners. Each side is the same length. You can use squares and half-circles to make a truck.", anim: "drive", audio: "p12.mp3", speech: [0.06, 19.79] },
+      { img: "p13.svg", text: "On another piece of paper, draw a square. Then make it into a dog by adding ears, a tail, and legs. Use curved lines and straight lines.", anim: "hop", audio: "p13.mp3", speech: [0.05, 15.38] },
+      { img: "p14.svg", text: "A rectangle has four sides, just like a square. Two sides are the same length. The other two sides are another length. You can use rectangles, circles, squares and lines to draw a bus.", anim: "drive", audio: "p14.mp3", speech: [0.09, 21.62] },
+      { img: "p15.svg", text: "On another piece of paper, draw a rectangle. Then make it a house with a roof, two windows, and a door. Use a triangle and three rectangles.", anim: "grow", audio: "p15.mp3", speech: [0.13, 14.72] },
+      { img: "p16.svg", text: "Now, on another piece of paper, make a picture using all of the shapes: circles, squares, triangles, and rectangles.", anim: "drive", audio: "p16.mp3", speech: [0.15, 12.01] }
+    ] },
+  { id: "monkey-and-crocodile", title: "Monkey and Crocodile", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Monkey and Crocodile", anim: "swim", audio: "title.mp3", speech: [0.03, 2.30] },
+      { img: "p3.svg", text: "Monkey lived in a fine fruit tree by the side of a river. He spent his days eating the fruit of the tree and swinging in its branches.", anim: "swing", audio: "p3.mp3", speech: [0.05, 14.36] },
+      { img: "p4.svg", text: "One day, Crocodile took rest under the tree. Monkey greeted Crocodile, saying, \"As you are under my tree, that makes you my guest. Allow me to offer you food.\"", anim: "swing", audio: "p4.mp3", speech: [0.05, 19.73] },
+      { img: "p5.svg", text: "Monkey tossed down fruit after sweet fruit to Crocodile. Crocodile visited Monkey's tree each day after that.", anim: "swing", audio: "p5.mp3", speech: [0.06, 13.08] },
+      { img: "p6.svg", text: "One day, Crocodile asked Monkey to cross the river with him for dinner. He called up to Monkey, \"Please join me. I should have invited you sooner.\"", anim: "swim", audio: "p6.mp3", speech: [0.06, 16.06] },
+      { img: "p7.svg", text: "\"I'd love to come,\" Monkey said, \"but I can't swim. How shall I cross the river?\" \"Please take a ride on my back,\" Crocodile said. \"It would be my pleasure.\"", anim: "bounce", audio: "p7.mp3", speech: [0.07, 18.00] },
+      { img: "p8.svg", text: "\"The pleasure is all mine,\" said Monkey. He left his safe tree and climbed onto Crocodile's back.", anim: "hop", audio: "p8.mp3", speech: [0.06, 11.00] },
+      { img: "p9.svg", text: "They set out across the river. \"What, may I ask, is for dinner?\" Monkey asked.", anim: "swim", audio: "p9.mp3", speech: [0.04, 8.51] },
+      { img: "p10.svg", text: "By this time, the two were halfway across the river. Since it was now impossible for Monkey to escape, Crocodile told him the truth. \"You are for dinner, my furry little friend. I am taking you home to eat you.\"", anim: "shake", audio: "p10.mp3", speech: [0.08, 25.56] },
+      { img: "p11.svg", text: "The monkey was scared to death. His heart boomed in his chest, but he kept his wits about him.", anim: "pulse", audio: "p11.mp3", speech: [0.04, 11.60] },
+      { img: "p12.svg", text: "\"In that case,\" Monkey said, \"let me fetch my heart. Of all my parts, it tastes the best, but I left it back in my tree.\" \"Oh, yes,\" Crocodile agreed, \"please fetch your heart!\"", anim: "float", audio: "p12.mp3", speech: [0.04, 22.25] },
+      { img: "p13.svg", text: "Crocodile turned and swam back to Monkey's tree. As soon as they reached the riverbank, Monkey jumped off and climbed out of reach. He laughed down at Crocodile.", anim: "swing", audio: "p13.mp3", speech: [0.04, 19.16] },
+      { img: "p14.svg", text: "\"Crocodile,\" he called, \"my big, scaly friend, I won't be coming tonight for dinner.\"", anim: "swing", audio: "p14.mp3", speech: [0.06, 9.31] },
+      { img: "p15.svg", text: "Crocodile was angry and ashamed. He knew then that Monkey had outsmarted him. From that day forward, monkeys have never trusted crocodiles.", anim: "sway", audio: "p15.mp3", speech: [0.04, 18.11] }
+    ] }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const synth = window.speechSynthesis;
+const RATE = 0.8; // slower, clearer speech for young readers
+
+let book = null, cur = 0, audio = null, auto = true, scrollTimer = null, wordTimer = null, voice = null, runId = 0;
+try { auto = localStorage.getItem("autoRead") !== "0"; } catch (e) {}
+
+/* pick a clear English voice, preferring NZ / AU / UK, then US */
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const score = v => {
+    let s = 0;
+    if (/en[-_]NZ/i.test(v.lang)) s += 40; else if (/en[-_](AU|GB)/i.test(v.lang)) s += 30; else if (/en[-_]US/i.test(v.lang)) s += 20;
+    if (/natural|neural|enhanced|premium|google|samantha|karen|catherine|serena|daniel/i.test(v.name)) s += 15;
+    if (v.localService) s += 3;
+    return s;
+  };
+  vs.sort((a, b) => score(b) - score(a));
+  voice = vs[0] || null;
+}
+if (synth) { pickVoice(); synth.addEventListener?.("voiceschanged", pickVoice); }
+
+const splitWords = t => t.split(/\s+/).filter(Boolean);
+
+/* Two books a day. The books are shuffled into rounds; each day takes the next two from the
+   round, so no book comes back until every book has been shown once. The same two stay all day
+   (the day turns over at local midnight). Add ?all to the address to see every book. */
+/* Set to true to show every book on the shelf (for testing). false = two books a day. */
+const SHOW_ALL = false;
+/* Day 0 of the two-a-day rotation as [year, month (0 = Jan), day]. Set it to the day of the switch to two a day. */
+const ROTATION_START = [2026, 11, 17];
+function todaysBooks() {
+  const n = BOOKS.length;
+  if (SHOW_ALL || n <= 2 || new URLSearchParams(location.search).has("all")) return BOOKS;
+  const now = new Date();
+  const day = Math.max(0, Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(...ROTATION_START)) / 864e5));   // day 0 = ROTATION_START, so the first round starts fresh
+  const rand = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const shuffled = r => {           // the same order every time for round r
+    const a = BOOKS.map((_, i) => i), next = rand(9973 * (r + 7) + 1);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  /* A new round's first three books are never any of the last three books of the round before. With an odd number
+     of books a day can hold the last book of one round and the first of the next, so two days in a row can reach
+     three books back across the change of round; keeping those six apart means no book is shown two days running. */
+  const rounds = [];
+  const round = r => {
+    for (let k = rounds.length; k <= r; k++) {
+      const a = shuffled(k);
+      if (k > 0) {
+        const tail = rounds[k - 1].slice(n - 3);
+        for (let q = 0; q < 3; q++) if (tail.includes(a[q])) { const j = a.findIndex((x, i) => i >= 3 && !tail.includes(x)); [a[q], a[j]] = [a[j], a[q]]; }
+      }
+      rounds.push(a);
+    }
+    return rounds[r];
+  };
+  const pick = i => round(Math.floor(i / n))[i % n];
+  return [pick(2 * day), pick(2 * day + 1)].map(i => BOOKS[i]);
+}
+const SHELF = todaysBooks();
+if (SHELF.length < BOOKS.length) { $("shelf").classList.add("today"); $("sub").textContent = "Today\u2019s two books. Tap one to read!"; $("more").textContent = "Two new books tomorrow!"; }
+$("shelf").innerHTML = SHELF.map(b =>
+  `<button class="cover" data-id="${esc(b.id)}"><img src="books/${esc(b.id)}/${esc(b.cover)}" alt=""><span>${esc(b.title)}</span></button>`).join("");
+
+function note(msg) {
+  const n = $("note"); n.textContent = msg; n.hidden = false;
+  clearTimeout(note.t); note.t = setTimeout(() => n.hidden = true, 4000);
+}
+function lightWord(pic, k) {
+  pic.querySelectorAll(".w").forEach((w, j) => w.classList.toggle("on", j === k));
+  const box = pic.querySelector(".words.scroll"), on = box && box.querySelector(".w.on");
+  if (on) { const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, t - box.clientHeight / 3); }
+}
+function stop() {
+  runId++;
+  clearInterval(wordTimer);
+  if (audio) { audio.pause(); audio = null; }
+  if (synth) synth.cancel();
+  document.querySelectorAll(".pic.playing").forEach(p => p.classList.remove("playing"));
+  document.querySelectorAll(".w.on").forEach(w => w.classList.remove("on"));
+}
+function finish(pic, id) {
+  if (id !== runId) return;
+  clearInterval(wordTimer);
+  pic.classList.remove("playing"); lightWord(pic, -1);
+}
+
+/* step through the words on a timer — used for recordings, and when a voice gives no word events */
+function timedWords(pic, n, ms, id) {
+  let k = 0; lightWord(pic, 0);
+  wordTimer = setInterval(() => { if (id !== runId) return; k++; lightWord(pic, k < n ? k : -1); if (k >= n) clearInterval(wordTimer); }, ms);
+}
+
+function say(text, pic, onWord, done) {
+  if (!synth) { note("This browser has no built-in voice. Try Chrome, Safari or Edge."); done(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) u.voice = voice;
+  u.lang = voice ? voice.lang : "en-NZ";
+  u.rate = RATE; u.pitch = 1.05;
+  if (onWord) u.onboundary = onWord;
+  u.onend = u.onerror = done;
+  synth.speak(u);
+}
+
+function play(i, onlyWord = -1) {
+  stop();
+  const id = runId, p = book.pages[i];
+  const pic = document.querySelector(`.pic[data-i="${i}"]`);
+  if (!pic) return;
+  if (p.silent) return;                       // no recording for this page and no robot voice either
+  pic.classList.add("playing");
+  const words = splitWords(p.text);
+
+  if (onlyWord >= 0 && !p.audio) {                    // tap one word: say just that word
+    lightWord(pic, onlyWord);
+    say(words[onlyWord].replace(/[^\w'-]/g, ""), pic, null, () => finish(pic, id));
+    return;
+  }
+  if (p.audio) {                              // recording, played as-is; highlight follows its playback time
+    const a = audio = new Audio(`books/${book.id}/${p.audio}`);
+    const tick = () => {
+      if (id !== runId || a.paused || a.ended) return;
+      const [s, e] = p.speech || [0, a.duration || 2];
+      const f = (a.currentTime - s) / Math.max(0.1, e - s);
+      lightWord(pic, f < 0 || f >= 1 ? -1 : Math.floor(f * words.length));
+      requestAnimationFrame(tick);
+    };
+    a.onplaying = () => requestAnimationFrame(tick);
+    a.onended = () => finish(pic, id);
+    a.play().catch(() => finish(pic, id));
+    return;
+  }
+  // built-in voice, highlighting each word as it is spoken
+  let gotBoundary = false;
+  const starts = []; let pos = 0;
+  words.forEach(w => { const s = p.text.indexOf(w, pos); starts.push(s); pos = s + w.length; });
+  const fallback = setTimeout(() => { if (!gotBoundary && id === runId) timedWords(pic, words.length, 520 / RATE, id); }, 450);
+  say(p.text, pic, e => {
+    if (id !== runId || (e.name && e.name !== "word")) return;
+    gotBoundary = true; clearTimeout(fallback); clearInterval(wordTimer);
+    let k = 0; starts.forEach((s, j) => { if (e.charIndex >= s) k = j; });
+    lightWord(pic, k);
+  }, () => { clearTimeout(fallback); finish(pic, id); });
+}
+
+function setAuto(v) {
+  auto = v; $("autoBtn").setAttribute("aria-pressed", v);
+  try { localStorage.setItem("autoRead", v ? "1" : "0"); } catch (e) {}
+}
+function mark(i, speak) {
+  if (i === cur && !speak) return;
+  cur = i;
+  document.querySelectorAll(".dot").forEach((d, k) => d.classList.toggle("on", k === i));
+  $("prevBtn").disabled = i === 0;
+  $("nextBtn").disabled = i === book.pages.length - 1;
+  if (speak && auto) play(i); else stop();
+}
+function go(i, speak = true) {
+  if (!book) return;
+  i = Math.max(0, Math.min(book.pages.length - 1, i));
+  $("pages").children[i].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  mark(i, speak);
+}
+
+/* Each book keeps cover.svg plus one pictures.js holding its page pictures
+   (fewer files for the host). Loaded with a script tag, so it also works from a local folder. */
+const packs = {};
+/* A book's pictures come in one pictures.js file. If it fails to arrive (a network blip),
+   try again a few times; if it still fails, forget the attempt so opening the book again retries. */
+const PACK_RETRY_MS = [800, 2000, 5000];
+function loadPack(id) {
+  if (!packs[id]) packs[id] = new Promise(res => {
+    const attempt = n => {
+      const s = document.createElement("script");
+      s.src = `books/${encodeURIComponent(id)}/pictures.js` + (n ? `?retry=${n}` : "");
+      s.onload = () => res(true);
+      s.onerror = () => {
+        s.remove();
+        if (n < PACK_RETRY_MS.length) setTimeout(() => attempt(n + 1), PACK_RETRY_MS[n]);
+        else { delete packs[id]; res(false); }
+      };
+      document.head.appendChild(s);
+    };
+    attempt(0);
+  });
+  return packs[id];
+}
+/* Pictures are put into the page as inline SVG so their parts (eyes, tails, wheels) can move.
+   Each picture's ids get a page prefix so two pictures never clash. */
+function picSvg(id, name, k) {
+  const t = window.PICS?.[id]?.[name];
+  if (!t) return "";
+  const pre = `p${k}-`;
+  return t.replace(/<\?xml[^>]*>/, "")
+    .replace(/\sid="([^"]+)"/g, ` id="${pre}$1"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#${pre}$1)`)
+    .replace(/href="#([^"]+)"/g, `href="#${pre}$1"`)
+    .replace("<svg ", `<svg aria-hidden="true" focusable="false" `);
+}
+function fillArt(id) {
+  document.querySelectorAll("#pages .art").forEach(a => {
+    if (a.dataset.done) return;
+    const s = picSvg(id, a.dataset.img, a.dataset.k);
+    if (s) { a.innerHTML = s; a.dataset.done = "1"; }
+    else if (a.dataset.img === "cover.svg" && !a.firstChild) a.innerHTML = `<img src="books/${esc(id)}/cover.svg" alt="" draggable="false">`;
+  });
+}
+
+function openBook(id) {
+  book = BOOKS.find(b => b.id === id);
+  if (!book) { showHome(); return; }
+  loadPack(id).then(() => { if (book && book.id === id) fillArt(id); });
+  $("home").hidden = true; $("reader").hidden = false;
+  $("bookTitle").textContent = book.title;
+  $("pages").innerHTML = book.pages.map((p, i) =>
+    `<div class="page"><div class="pic" data-i="${i}" data-anim="${esc(p.anim || "wobble")}">
+       <div class="art" role="button" tabindex="0" aria-label="Read aloud: ${esc(p.text)}" data-img="${esc(p.img)}" data-k="${i}"></div>
+       <div class="words">${splitWords(p.text).map((w, k) => `<button class="w" data-k="${k}">${esc(w)}</button>`).join("")}</div>
+       ${p.silent ? "" : `<button class="spk" aria-label="Read the page">${SPK}</button>`}</div></div>`).join("");
+  $("dots").innerHTML = book.pages.map((_, i) => `<button class="dot" aria-label="Page ${i + 1}" data-i="${i}"></button>`).join("");
+  fillArt(book.id);
+  fitWords();
+  $("pages").scrollLeft = 0; cur = -1; mark(0, false);
+}
+/* Level G pages can hold several sentences: if the words do not fit under the picture,
+   make the letters a little smaller (never below MIN_WORD_PX) until they do. */
+const MIN_WORD_PX = 17;
+const MIN_ART_PCT = 52;   /* the picture never shrinks below this share of the card width (56% was 5px short for the longest Level H page on a phone; kept for Level I) */
+function fitWords() {
+  document.querySelectorAll("#pages .words").forEach(w => {
+    const art = w.parentElement.querySelector(".art");
+    w.style.fontSize = ""; art.style.width = ""; w.classList.remove("scroll");
+    let fs = parseFloat(getComputedStyle(w).fontSize);
+    while (w.scrollHeight > w.clientHeight + 1 && fs > MIN_WORD_PX) { fs -= 1; w.style.fontSize = fs + "px"; }
+    /* a page with a lot of text (on a small phone) still overflows: make its picture smaller to give the words room */
+    let pct = 100;
+    while (w.scrollHeight > w.clientHeight + 1 && pct > MIN_ART_PCT) { pct -= 4; art.style.width = pct + "%"; }
+    /* one very long read-aloud list (Summer Olympics Events) still overflows on a phone: let its words scroll, and follow the word being read */
+    if (w.scrollHeight > w.clientHeight + 1) w.classList.add("scroll");
+  });
+}
+let fitTimer;
+window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { if (book) fitWords(); }, 120); });
+document.fonts?.ready.then(() => { if (book) fitWords(); });
+function showHome() {
+  stop(); book = null;
+  $("reader").hidden = true; $("home").hidden = false;
+}
+function route() { const id = location.hash.slice(1); id ? openBook(id) : showHome(); }
+
+$("shelf").addEventListener("click", e => {
+  const c = e.target.closest(".cover"); if (!c) return;
+  if (location.hash === "#" + c.dataset.id) openBook(c.dataset.id); else location.hash = c.dataset.id;
+});
+$("homeBtn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showHome(); };
+$("prevBtn").onclick = () => go(cur - 1);
+$("nextBtn").onclick = () => go(cur + 1);
+$("autoBtn").onclick = () => setAuto(!auto);
+$("dots").addEventListener("click", e => { const d = e.target.closest(".dot"); d && go(+d.dataset.i); });
+$("pages").addEventListener("click", e => {
+  const pic = e.target.closest(".pic"); if (!pic) return;
+  const i = +pic.dataset.i; if (i !== cur) mark(i, false);
+  const w = e.target.closest(".w");
+  play(i, w ? +w.dataset.k : -1);
+});
+$("pages").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest(".art")) { e.preventDefault(); play(+e.target.closest(".pic").dataset.i); }
+});
+$("pages").addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const el = $("pages"), i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== cur) mark(i, true);
+  }, 140);
+});
+document.addEventListener("keydown", e => {
+  if (!book) return;
+  if (e.key === "ArrowRight") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+});
+window.addEventListener("hashchange", route);
+setAuto(auto);
+route();
+}
+</script>
+</body>
+</html>
